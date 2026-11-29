@@ -99,6 +99,8 @@ def table(rows, show_area=True):
         tid_html = f'<a href="{esc(link)}" rel="nofollow">{tid}</a>' if link else tid
         hi = f'<span class="hi" lang="hi">{esc(t.get("work_hi"))}</span>' if t.get("work_hi") else ""
         corr = f' <b>(Corrigendum {t.get("corrigendum_count")})</b>' if t.get("corrigendum_count") else ""
+        if t.get("is_extended") and t.get("date_extended_from"):
+            corr += f' <b>(Date extended, earlier {esc(t.get("date_extended_from"))})</b>'
         area = esc(t.get("district_city") or t.get("district") or t.get("location"))
         org = esc(t.get("organisation"))
         if t.get("org_unit"):
@@ -188,6 +190,7 @@ def main():
 
     today = now.date()
     closing = [t for t in live if (parse(t.get("bid_end_iso")) or now).astimezone(IST).date() == today]
+    ext = [t for t in live if t.get("is_extended")]
     sing = mp.get("Singrauli", [])
     ncl = coal.get("NCL", [])
     links_mp = "".join(f'<li><a href="mp/{slug(n)}.html">{esc(n)} ({len(r)})</a></li>'
@@ -200,7 +203,8 @@ def main():
             f'<a href="{SITE}">live Tender Monitor app</a>.</p>'
             f'<h2>MP Tenders – by district</h2><ul class="links">{links_mp}</ul>'
             f'<h2>Coal India – by company</h2><ul class="links">{links_coal}</ul>'
-            f'<h2>Last date today ({today.strftime("%d/%m/%Y")}) – {len(closing)} tenders</h2>'
+            + (f'<h2>Last date extended (last 48 hours) – {len(ext)} tenders</h2>' + table(ext) if ext else "")
+            + f'<h2>Last date today ({today.strftime("%d/%m/%Y")}) – {len(closing)} tenders</h2>'
             + (table(closing) if closing else "<p>No tender closes today.</p>")
             + f'<h2>Singrauli district (MP Tenders) – {len(sing)} live</h2>' + (table(sing) if sing else "<p>None.</p>")
             + f'<h2>NCL (Northern Coalfields, Singrauli) – {len(ncl)} live</h2>' + (table(ncl) if ncl else "<p>None.</p>"))
