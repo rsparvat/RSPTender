@@ -741,6 +741,44 @@ def load_old():
     return []
 
 
+def restore_missing_sources(old_rows):
+    """If a portal's tenders are missing from the cache (e.g. an empty list was saved
+    during portal maintenance), bring them back from the newest saved list in git
+    history that still had them, so the website never goes blank."""
+    import subprocess
+    missing = [s for s in ("MP", "COAL") if not any(r.get("source") == s for r in old_rows)]
+    if not missing:
+        return old_rows
+    print(f"cache has no tenders for {missing}; looking in git history")
+    seen = set()
+    for depth in (50, 100, 200, 400):
+        subprocess.run(["git", "fetch", "-q", f"--deepen={depth}", "origin", "main"], check=False)
+        try:
+            shas = subprocess.run(["git", "log", "--format=%H", "--", DATA_PATH],
+                                  capture_output=True, text=True, check=True).stdout.split()
+        except Exception as exc:
+            print(f"  git log failed: {exc}")
+            return old_rows
+        for sha in shas:
+            if sha in seen:
+                continue
+            seen.add(sha)
+            try:
+                blob = subprocess.run(["git", "show", f"{sha}:{DATA_PATH}"], capture_output=True, check=True).stdout
+                rows = json.loads(blob).get("tenders", [])
+            except Exception:
+                continue
+            for src in list(missing):
+                got = [r for r in rows if r.get("source") == src and r.get("tender_id")]
+                if got:
+                    old_rows = old_rows + got
+                    missing.remove(src)
+                    print(f"  restored {len(got)} {src} tenders from {sha[:7]}")
+            if not missing:
+                return old_rows
+    return old_rows
+
+
 def should_refresh(old_row):
     if not old_row:
         return True
@@ -1201,6 +1239,9 @@ def scan_portal(source, old_by_id):
     found = {}
     try:
         orgs = client.organisation_links()
+        if not orgs and any(row.get("source") == source for row in old_by_id.values()):
+            # Maintenance / error page: no organisation table at all. Never wipe the list.
+            raise RuntimeError("portal returned no organisation list (maintenance?) - kept previous tenders")
         status["organisations_total"] = len(orgs)
         status["organisation_names"] = sorted({clean(name) for name, _ in orgs if clean(name)}, key=str.casefold)
     except Exception as exc:
@@ -1235,6 +1276,15 @@ def scan_portal(source, old_by_id):
             old = old_by_id.get(tid_match.group(0)) if tid_match else None
             uniq.append((org, detail_url, hint, old))
     status["links_found"] = len(uniq)
+    old_count = sum(1 for row in old_by_id.values() if row.get("source") == source)
+    if not uniq and old_count:
+        # Every organisation page came back empty (portal maintenance). Keep the old list.
+        status["errors"].append("portal returned no tenders (maintenance?) - kept previous tenders")
+        cached = [merge_keep_good(row, {}) for row in old_by_id.values()
+                  if row.get("source") == source and row.get("tender_id")]
+        status["kept_from_cache"] = len(cached)
+        status["finished_at"] = datetime.now(timezone.utc).isoformat()
+        return cached, status
     uniq.sort(key=lambda item: priority(source, item[0], item[2], item[3]))
 
     for org, detail_url, hint, old in uniq:
@@ -1319,6 +1369,25 @@ def enrich_counts(rows, old_by_id):
         tracked = ("bid_end", "pac", "tender_fee", "processing_fee", "total_fee", "emd", "work_en", "location", "corrigendum_count")
         row["is_new"] = old is None
         row["is_changed"] = bool(old and any(str(old.get(k, "")) != str(row.get(k, "")) for k in tracked))
+        # Date extension (e.g. after portal maintenance): remember the old last date for 48 hours,
+        # so the website can show "date extended" and the New/Changed filter picks it up.
+        old_end = parse_dt(old.get("bid_end")) if old else None
+        if old_end and bid_end and bid_end > old_end:
+            row["date_extended_from"] = old.get("bid_end")
+            row["date_extended_at"] = datetime.now(timezone.utc).isoformat()
+        elif old and old.get("date_extended_at") and not row.get("date_extended_at"):
+            row["date_extended_from"] = old.get("date_extended_from")
+            row["date_extended_at"] = old.get("date_extended_at")
+        try:
+            ext_at = datetime.fromisoformat(str(row.get("date_extended_at") or ""))
+            row["is_extended"] = (datetime.now(timezone.utc) - ext_at).total_seconds() <= 48 * 3600
+        except ValueError:
+            row["is_extended"] = False
+        if row["is_extended"]:
+            row["is_changed"] = True
+        else:
+            row.pop("date_extended_from", None)
+            row.pop("date_extended_at", None)
         row["district_city"] = (
             coal_project_label(row.get("organisation"), row.get("project"))
             if row.get("source") == "COAL"
@@ -1334,6 +1403,7 @@ def enrich_counts(rows, old_by_id):
             "closing_soon": sum(1 for r in subset if r.get("is_closing_soon")),
             "new_changed": sum(1 for r in subset if r.get("is_new") or r.get("is_changed")),
             "corrigendum": sum(1 for r in subset if int(r.get("corrigendum_count") or 0) > 0),
+            "extended": sum(1 for r in subset if r.get("is_extended")),
         }
     return counts
 
@@ -1415,7 +1485,7 @@ def slim_portal_fields(rows):
 
 def main():
     os.makedirs(os.path.dirname(DATA_PATH) or ".", exist_ok=True)
-    old_rows = load_old()
+    old_rows = restore_missing_sources(load_old())
     old_by_id = {row.get("tender_id"): row for row in old_rows if row.get("tender_id")}
     rows = []
     scan_status = {}
