@@ -2,7 +2,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin
 
 import requests
@@ -1483,8 +1483,84 @@ def slim_portal_fields(rows):
             row["portal_fields"] = {k: v for k, v in fields.items() if k in PORTAL_FIELDS_KEEP}
 
 
+PORTAL_LABEL = {"MP": ("MP Tenders", "mptenders.gov.in"), "COAL": ("Coal India", "coalindiatenders.nic.in")}
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
+
+
+def ist_text(iso):
+    try:
+        d = datetime.fromisoformat(str(iso))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.astimezone(IST_TZ).strftime("%d/%m/%Y %I:%M %p")
+    except Exception:
+        return ""
+
+
+def send_telegram(text):
+    """Plain text message to @TenderAlert (or TELEGRAM_CHAT_IDS). Never fails the run."""
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        print("telegram: no token, message not sent")
+        return
+    chats = [c.strip() for c in (os.environ.get("TELEGRAM_CHAT_IDS", "").strip() or "@TenderAlert").split(",") if c.strip()]
+    import urllib.parse
+    import urllib.request
+    for chat in chats:
+        try:
+            data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=30).read()
+            print(f"telegram: sent to {chat}")
+        except Exception as exc:
+            print(f"telegram: failed for {chat}: {exc}")
+
+
+def track_portal_health(scan_status, prev_status, rows, counts):
+    """Mark each portal up/down, keep when it was last OK, and post to Telegram once when a
+    portal goes down (after 3 failed runs in a row, ~1.5 h) and once when it comes back."""
+    now = datetime.now(timezone.utc).isoformat()
+    for source, st in scan_status.items():
+        prev = prev_status.get(source) or {}
+        ok = bool(st.get("organisations_total")) and bool(st.get("links_found"))
+        st["portal_ok"] = ok
+        if ok:
+            st["portal_ok_at"] = now
+            st["down_runs"] = 0
+        else:
+            st["down_runs"] = int(prev.get("down_runs") or (0 if prev.get("organisations_total") else 1)) + 1
+            last = prev.get("portal_ok_at")
+            if not last:
+                fetched = [str(r.get("detail_fetched") or "") for r in rows if r.get("source") == source]
+                last = max(fetched) if fetched else ""
+            st["portal_ok_at"] = last
+            st["down_since"] = prev.get("down_since") or (now if prev.get("portal_ok") else (last or now))
+        st["down_alerted"] = bool(prev.get("down_alerted")) and not ok
+        name, host = PORTAL_LABEL.get(source, (source, ""))
+        if not ok and st["down_runs"] >= 3 and not prev.get("down_alerted"):
+            st["down_alerted"] = True
+            send_telegram(
+                f"⚠️ {name} पोर्टल ({host}) से अभी टेंडर लिस्ट नहीं मिल रही (मेंटेनेंस / बदलाव चल रहा है)।\n"
+                f"वेबसाइट पर {ist_text(st['portal_ok_at']) or 'पिछली'} तक की लिस्ट दिख रही है।\n"
+                f"पोर्टल चालू होते ही बढ़ी हुई तारीखें अपने-आप अपडेट होंगी और यहाँ सूचना दी जाएगी।\n\n"
+                f"लाइव लिस्ट: https://tenders.rsparvat.com/\n🌐 वेबसाइट: https://rsparvat.com/")
+        if ok and prev.get("down_alerted"):
+            ext = (counts.get(source) or {}).get("extended", 0)
+            active = (counts.get(source) or {}).get("active", 0)
+            send_telegram(
+                f"✅ {name} पोर्टल ({host}) फिर से चालू हो गया।\n"
+                f"बंद था: {ist_text(prev.get('down_since')) or '—'} से।\n"
+                f"अब तक {ext} टेंडरों की अंतिम तारीख बढ़ी है, कुल {active} टेंडर लाइव हैं "
+                f"(बाकी तारीखें अगले अपडेट में आती रहेंगी)।\n\n"
+                f"बढ़ी तारीख वाले टेंडर: https://tenders.rsparvat.com/list/\n🌐 वेबसाइट: https://rsparvat.com/")
+
+
 def main():
     os.makedirs(os.path.dirname(DATA_PATH) or ".", exist_ok=True)
+    try:
+        with open(DATA_PATH, encoding="utf-8") as fh:
+            prev_status = json.load(fh).get("scan_status") or {}
+    except Exception:
+        prev_status = {}
     old_rows = restore_missing_sources(load_old())
     old_by_id = {row.get("tender_id"): row for row in old_rows if row.get("tender_id")}
     rows = []
@@ -1510,6 +1586,7 @@ def main():
     translation_status = add_hindi_translations(rows, old_rows)
     counts = enrich_counts(rows, old_by_id)
     slim_portal_fields(rows)
+    track_portal_health(scan_status, prev_status, rows, counts)
     errors = [f"{src}: {err}" for src, st in scan_status.items() for err in st.get("errors", [])]
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
