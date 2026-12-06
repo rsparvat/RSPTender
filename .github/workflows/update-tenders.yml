@@ -42,6 +42,7 @@ jobs:
           READ_TIMEOUT: '45'
           ORG_INDEX_READ_TIMEOUT: '75'
           REQUEST_RETRIES: '3'
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python scraper.py
       - name: Send favourite tender alerts
         # Web Push to subscribers whose favourite districts / organisations got
