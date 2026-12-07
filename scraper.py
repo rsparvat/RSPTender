@@ -1542,7 +1542,7 @@ def track_portal_health(scan_status, prev_status, rows, counts):
                 f"⚠️ {name} पोर्टल ({host}) से अभी टेंडर लिस्ट नहीं मिल रही (मेंटेनेंस / बदलाव चल रहा है)।\n"
                 f"वेबसाइट पर {ist_text(st['portal_ok_at']) or 'पिछली'} तक की लिस्ट दिख रही है।\n"
                 f"पोर्टल चालू होते ही बढ़ी हुई तारीखें अपने-आप अपडेट होंगी और यहाँ सूचना दी जाएगी।\n\n"
-                f"लाइव लिस्ट: https://tenders.rsparvat.com/\n🌐 वेबसाइट: https://rsparvat.com/")
+                f"लाइव लिस्ट: https://tenders.rsparvat.com/\n📢 Telegram टेंडर अलर्ट चैनल जॉइन करें: https://t.me/TenderAlert\n🌐 वेबसाइट: https://rsparvat.com/")
         if ok and prev.get("down_alerted"):
             ext = (counts.get(source) or {}).get("extended", 0)
             active = (counts.get(source) or {}).get("active", 0)
@@ -1551,7 +1551,7 @@ def track_portal_health(scan_status, prev_status, rows, counts):
                 f"बंद था: {ist_text(prev.get('down_since')) or '—'} से।\n"
                 f"अब तक {ext} टेंडरों की अंतिम तारीख बढ़ी है, कुल {active} टेंडर लाइव हैं "
                 f"(बाकी तारीखें अगले अपडेट में आती रहेंगी)।\n\n"
-                f"बढ़ी तारीख वाले टेंडर: https://tenders.rsparvat.com/list/\n🌐 वेबसाइट: https://rsparvat.com/")
+                f"बढ़ी तारीख वाले टेंडर: https://tenders.rsparvat.com/list/\n📢 Telegram टेंडर अलर्ट चैनल जॉइन करें: https://t.me/TenderAlert\n🌐 वेबसाइट: https://rsparvat.com/")
 
 
 def main():
