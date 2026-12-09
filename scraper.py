@@ -1220,6 +1220,65 @@ def merge_listing(old_row, listing_row):
     return merge_keep_good(old_row, update)
 
 
+def apply_manual_detail(row, detail, captured_at=""):
+    """Fill a manual-capture row from the label/value pairs the extension read on the tender's
+    View page (same labels as the old portal detail page)."""
+    fields = {clean(k): clean(v) for k, v in ((detail or {}).get("fields") or {}).items() if clean(k)}
+    if not fields:
+        return row
+
+    def pv(*labels):
+        for label in labels:
+            if label in fields and fields[label]:
+                return fields[label]
+        for label in labels:
+            for key, value in fields.items():
+                if label.casefold() in key.casefold() and value:
+                    return value
+        return ""
+
+    location = pv("Location")
+    if location:
+        row["location"] = location
+    if pv("Pincode", "Pin Code"):
+        row["pincode"] = pv("Pincode", "Pin Code")
+    work = pv("Work Description", "Tender Title", "Title")
+    if work:
+        row["work_en"] = work
+    ref = pv("Tender Reference Number")
+    if ref:
+        row["nit_ref"] = ref
+    for key, labels in (("emd", ("EMD Amount in ₹", "EMD Amount")),
+                        ("pac", ("Tender Value in ₹", "Tender Value")),
+                        ("tender_fee", ("Tender Fee in ₹", "Tender Fee")),
+                        ("processing_fee", ("Processing Fee in ₹", "Processing Fee"))):
+        value = money_num(pv(*labels))
+        if value is not None:
+            row[key] = value
+    if row.get("tender_fee") is not None or row.get("processing_fee") is not None:
+        row["total_fee"] = (row.get("tender_fee") or 0) + (row.get("processing_fee") or 0)
+    if row.get("total_fee") is not None or row.get("emd") is not None:
+        row["total_payable"] = (row.get("total_fee") or 0) + (row.get("emd") or 0)
+    bid_end = pv("Bid Submission End Date")
+    if parse_dt(bid_end):
+        row["bid_end"], row["bid_end_iso"] = bid_end, iso_dt(bid_end)
+    published = pv("Published Date")
+    if parse_dt(published):
+        row["published_date"], row["published_iso"] = published, iso_dt(published)
+    corr = []
+    for cells in (detail or {}).get("corr") or []:
+        cells = [clean(c) for c in cells if clean(c)]
+        if cells:
+            corr.append({"title": cells[0], "type": cells[1] if len(cells) > 1 else "",
+                         "date": next((c for c in cells if parse_dt(c)), ""), "url": ""})
+    row["corrigenda"] = corr
+    row["corrigendum_count"] = len(corr)
+    row["corrigendum_latest"] = (corr[-1]["title"] + (f" ({corr[-1]['type']})" if corr[-1].get("type") else "")) if corr else ""
+    row["portal_fields"] = fields
+    row["detail_fetched"] = captured_at or datetime.now(timezone.utc).isoformat()
+    return row
+
+
 MANUAL_DIR = os.path.join(os.path.dirname(DATA_PATH) or ".", "manual")
 
 
@@ -1248,7 +1307,9 @@ def rows_from_manual(source, old_by_id, status):
         if item.get("opening"):
             row["bid_opening"] = item["opening"]
         old = old_by_id.get(row["tender_id"])
-        if old:  # the list has no corrigendum info: keep what we already know
+        if item.get("detail"):
+            apply_manual_detail(row, item["detail"], cap.get("captured_at", ""))
+        elif old:  # the list has no corrigendum info: keep what we already know
             row.pop("corrigendum_count", None)
             if not old.get("corrigendum_count") and old.get("corrigenda"):
                 row["corrigendum_count"] = len(old["corrigenda"])
