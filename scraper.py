@@ -1295,7 +1295,22 @@ def rows_from_manual(source, old_by_id, status):
     if not items:
         return None
     rows = []
+    client = PortalClient(source) if any(i.get("html") for i in items) else None
     for item in items:
+        if item.get("html"):
+            # Detail page HTML fetched by the extension inside a logged-in portal session:
+            # same page format as the old public detail page, so parse it the usual way.
+            html = item["html"]
+            client.soup = lambda url, read_timeout=None, _h=html: BeautifulSoup(_h, "html.parser")
+            try:
+                row = client.parse_detail(item.get("chain") or PORTALS[source]["name"], "", "")
+            except Exception as exc:
+                print(f"  {item.get('tender_id')}: detail parse failed: {exc}")
+                row = None
+            if row and row.get("tender_id"):
+                row["detail_fetched"] = cap.get("captured_at") or row.get("detail_fetched")
+                rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
+                continue
         hint = " ".join(str(item.get(k) or "") for k in ("published", "closing", "title", "chain"))
         row = row_from_listing(source, item.get("chain", ""), "", hint)
         if not row:
