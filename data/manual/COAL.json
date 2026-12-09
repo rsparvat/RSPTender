@@ -1,9 +1,9 @@
 {
  "source": "COAL",
  "only": "NCL",
- "captured_at": "2026-12-09T05:20:21.532Z",
+ "captured_at": "2026-12-09T05:20:50.648Z",
  "total": 67,
- "read": 65,
+ "read": 66,
  "complete": false,
  "rows": [
   {
@@ -43,6 +43,15 @@
    "value": ""
   },
   {
+   "tender_id": "2026_NCL_369675_1",
+   "published": "26-Nov-2026 06:55 PM",
+   "closing": "14-Dec-2026 11:00 AM",
+   "opening": "15-Dec-2026 11:00 AM",
+   "title": "[Renovation of Security Barracks in mines area at Bina Project][B/Civil/2026-27/ETN-15 dtd 26.11.2026][2026_NCL_369675_1]",
+   "chain": "Northern Coalfields Limited||Bina Project",
+   "value": ""
+  },
+  {
    "tender_id": "2026_NCL_369745_1",
    "published": "26-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
@@ -61,12 +70,12 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369675_1",
-   "published": "26-Nov-2026 06:55 PM",
-   "closing": "14-Dec-2026 11:00 AM",
-   "opening": "15-Dec-2026 11:00 AM",
-   "title": "[Renovation of Security Barracks in mines area at Bina Project][B/Civil/2026-27/ETN-15 dtd 26.11.2026][2026_NCL_369675_1]",
-   "chain": "Northern Coalfields Limited||Bina Project",
+   "tender_id": "2026_NCL_369802_1",
+   "published": "26-Nov-2026 06:00 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Annual Maintenance Contract for Repair and maintenance of Air conditioner fitted in operator cabins of 11 nos. CAT-100T dumper 03 Nos. CAT-777D Sl.No. 2356 i.e. D-12136, 2357 i.e. D-12137, 2328 i.e. D-11953 and 08 Nos. CAT-777E dumper Sl.No. E-03][JRD/SO(X)/E-TENDER/26-27/251 dated 26.11.2026][2026_NCL_369802_1]",
+   "chain": "Northern Coalfields Limited||Jhingurda Project",
    "value": ""
   },
   {
@@ -76,15 +85,6 @@
    "opening": "11-Dec-2026 11:00 AM",
    "title": "[Repairing of 12 nos Oil Trolleys for collection of burnt oil, 08 nos. Movable working platform and fabrication of 10 nos treys for maintenance of Dumpers and other aux. equipments at FWS and BWS, Jayant .][JNT/GM(Excv)/E-tender/26-27/35][2026_NCL_369748_1]",
    "chain": "Northern Coalfields Limited||Jayant Project",
-   "value": ""
-  },
-  {
-   "tender_id": "2026_NCL_369802_1",
-   "published": "26-Nov-2026 06:00 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Annual Maintenance Contract for Repair and maintenance of Air conditioner fitted in operator cabins of 11 nos. CAT-100T dumper 03 Nos. CAT-777D Sl.No. 2356 i.e. D-12136, 2357 i.e. D-12137, 2328 i.e. D-11953 and 08 Nos. CAT-777E dumper Sl.No. E-03][JRD/SO(X)/E-TENDER/26-27/251 dated 26.11.2026][2026_NCL_369802_1]",
-   "chain": "Northern Coalfields Limited||Jhingurda Project",
    "value": ""
   },
   {
@@ -142,6 +142,15 @@
    "value": ""
   },
   {
+   "tender_id": "2026_NCL_369581_1",
+   "published": "23-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Water Proofing Treatment (APP) Work in Residential Buildings Phase-I, Jayant Township][JNT/CED/26-27/35 dated 23.11.2026][2026_NCL_369581_1]",
+   "chain": "Northern Coalfields Limited||Jayant Project",
+   "value": ""
+  },
+  {
    "tender_id": "2026_NCL_369580_1",
    "published": "23-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 09:00 AM",
@@ -151,11 +160,11 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369581_1",
-   "published": "23-Nov-2026 06:55 PM",
+   "tender_id": "2026_NCL_369565_1",
+   "published": "23-Nov-2026 06:00 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Water Proofing Treatment (APP) Work in Residential Buildings Phase-I, Jayant Township][JNT/CED/26-27/35 dated 23.11.2026][2026_NCL_369581_1]",
+   "title": "[one time repairing and thereafter AMC for one year of EOT Crane of dozer section (10/2 Ton).][JNT/GM(Excv)/E-tender/26-27/34][2026_NCL_369565_1]",
    "chain": "Northern Coalfields Limited||Jayant Project",
    "value": ""
   },
@@ -166,15 +175,6 @@
    "opening": "18-Dec-2026 11:00 AM",
    "title": "[Procurement of Non-Critical Mechanical Spares for 24/96 Draglines][NCL/SGR/MMD/Sec-II/126A1025/02][2026_NCL_369374_1]",
    "chain": "Northern Coalfields Limited||NCL_CRITICAL TENDERS",
-   "value": ""
-  },
-  {
-   "tender_id": "2026_NCL_369565_1",
-   "published": "23-Nov-2026 06:00 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[one time repairing and thereafter AMC for one year of EOT Crane of dozer section (10/2 Ton).][JNT/GM(Excv)/E-tender/26-27/34][2026_NCL_369565_1]",
-   "chain": "Northern Coalfields Limited||Jayant Project",
    "value": ""
   },
   {
@@ -205,6 +205,15 @@
    "value": ""
   },
   {
+   "tender_id": "2026_NCL_369317_1",
+   "published": "20-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Painting of structural steel work in CHP premises at Khadia Project][GM/KHD/C/26-27/ETN-31 dtd- 20.11.2026][2026_NCL_369317_1]",
+   "chain": "Northern Coalfields Limited||Khadia project",
+   "value": ""
+  },
+  {
    "tender_id": "2026_NCL_369371_1",
    "published": "20-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
@@ -219,15 +228,6 @@
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
    "title": "[Heightening of OH Tank Structural Steel Work in Khadia Colony][GM/KHD/C/26-27/ETN-32 dtd- 20.11.2026][2026_NCL_369333_1]",
-   "chain": "Northern Coalfields Limited||Khadia project",
-   "value": ""
-  },
-  {
-   "tender_id": "2026_NCL_369317_1",
-   "published": "20-Nov-2026 06:55 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Painting of structural steel work in CHP premises at Khadia Project][GM/KHD/C/26-27/ETN-31 dtd- 20.11.2026][2026_NCL_369317_1]",
    "chain": "Northern Coalfields Limited||Khadia project",
    "value": ""
   },
@@ -250,21 +250,21 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369225_1",
-   "published": "18-Nov-2026 06:55 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Annual maintenance of Horticulture works of Garden in Colony and Hospital Building at NSC Jayant for a period of 02 Years.][NSC/Civil/Tender/26-27/ETN-144 Dated 18.11.2026][2026_NCL_369225_1]",
-   "chain": "Northern Coalfields Limited||NSC Hospital",
-   "value": ""
-  },
-  {
    "tender_id": "2026_NCL_369181_1",
    "published": "18-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 09:00 AM",
    "title": "[Annual Maintenance Contract (AMC) of Operator Cabin Air Conditioning System of 09 Nos REL make Drill Machines of Khadia Project for a period of 01 Year (365 days).][KHD/G.M. (Excv)/E-Tender/26-27/727][2026_NCL_369181_1]",
    "chain": "Northern Coalfields Limited||Khadia project",
+   "value": ""
+  },
+  {
+   "tender_id": "2026_NCL_369225_1",
+   "published": "18-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Annual maintenance of Horticulture works of Garden in Colony and Hospital Building at NSC Jayant for a period of 02 Years.][NSC/Civil/Tender/26-27/ETN-144 Dated 18.11.2026][2026_NCL_369225_1]",
+   "chain": "Northern Coalfields Limited||NSC Hospital",
    "value": ""
   },
   {
@@ -286,21 +286,21 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369055_1",
-   "published": "17-Nov-2026 06:55 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Annual Operation, Maintenance and providing Civil and Electrical Maintenance (including Facility Management Services) for Office and Residential Complex at Jayant Area for a period of 730 days (2 years)][GM(C)/SGR/26-27/ETN-10 Dated 17.11.2026][2026_NCL_369055_1]",
-   "chain": "Northern Coalfields Limited||NCL-Headquarters||HQ_CIVIL",
-   "value": ""
-  },
-  {
    "tender_id": "2026_NCL_369113_1",
    "published": "17-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
    "title": "[Annual Maintenance Contract for Voltas make high ambient split air conditioners fitted in 02 nos. BE 195B (Akash and Prakash) shovels for a period of 365 days of Khadia Project.][KHD/G.M. (Excv)/E-Tender/26-27/723][2026_NCL_369113_1]",
    "chain": "Northern Coalfields Limited||Khadia project",
+   "value": ""
+  },
+  {
+   "tender_id": "2026_NCL_369055_1",
+   "published": "17-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Annual Operation, Maintenance and providing Civil and Electrical Maintenance (including Facility Management Services) for Office and Residential Complex at Jayant Area for a period of 730 days (2 years)][GM(C)/SGR/26-27/ETN-10 Dated 17.11.2026][2026_NCL_369055_1]",
+   "chain": "Northern Coalfields Limited||NCL-Headquarters||HQ_CIVIL",
    "value": ""
   },
   {
@@ -313,15 +313,6 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_366776_1",
-   "published": "17-Nov-2026 06:30 PM",
-   "closing": "10-Dec-2026 11:00 AM",
-   "opening": "12-Dec-2026 11:00 AM",
-   "title": "[Replacement of damaged gutters and roof sheets in dumper section including allied works at workshop in Kakri mines at Kakri Project][NCL/KKR/CIVIL/26-27/ETN-12 dtd 17.11.26][2026_NCL_366776_1]",
-   "chain": "Northern Coalfields Limited||Kakri Project",
-   "value": ""
-  },
-  {
    "tender_id": "2026_NCL_369054_1",
    "published": "17-Nov-2026 06:30 PM",
    "closing": "10-Dec-2026 11:00 AM",
@@ -331,12 +322,12 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369092_1",
-   "published": "17-Nov-2026 06:00 PM",
-   "closing": "10-Dec-2026 05:00 PM",
-   "opening": "12-Dec-2026 10:00 AM",
-   "title": "[Dismantling, Shifting, Installation, Commissioning, Testing and Stamping of 1 No. Weighbridge from the Location Near Substation 4 of CHP Dudhichua to East Section at Dudhichua Project.][DCH/EnM/Tender/CHP/26-27/018][2026_NCL_369092_1]",
-   "chain": "Northern Coalfields Limited||Dudichua Project",
+   "tender_id": "2026_NCL_366776_1",
+   "published": "17-Nov-2026 06:30 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "12-Dec-2026 11:00 AM",
+   "title": "[Replacement of damaged gutters and roof sheets in dumper section including allied works at workshop in Kakri mines at Kakri Project][NCL/KKR/CIVIL/26-27/ETN-12 dtd 17.11.26][2026_NCL_366776_1]",
+   "chain": "Northern Coalfields Limited||Kakri Project",
    "value": ""
   },
   {
@@ -358,12 +349,30 @@
    "value": ""
   },
   {
+   "tender_id": "2026_NCL_369092_1",
+   "published": "17-Nov-2026 06:00 PM",
+   "closing": "10-Dec-2026 05:00 PM",
+   "opening": "12-Dec-2026 10:00 AM",
+   "title": "[Dismantling, Shifting, Installation, Commissioning, Testing and Stamping of 1 No. Weighbridge from the Location Near Substation 4 of CHP Dudhichua to East Section at Dudhichua Project.][DCH/EnM/Tender/CHP/26-27/018][2026_NCL_369092_1]",
+   "chain": "Northern Coalfields Limited||Dudichua Project",
+   "value": ""
+  },
+  {
    "tender_id": "2026_NCL_369015_1",
    "published": "16-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 10:00 AM",
    "opening": "11-Dec-2026 10:00 AM",
    "title": "[Providing drain and repairing of damaged drain and boundary in CHP at Krishnashila Project.][KSL/Civil/Tender/2026-27/ETN- 07 Dated. 15.11.2026][2026_NCL_369015_1]",
    "chain": "Northern Coalfields Limited||Krishnashila Project",
+   "value": ""
+  },
+  {
+   "tender_id": "2026_NCL_369019_1",
+   "published": "16-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 05:00 PM",
+   "opening": "11-Dec-2026 10:00 AM",
+   "title": "[The repair/Overhauling of Gear Box of Mahindra Bolero No. MP66C4251.][DCH/EnM/Tender/LVS/26-27/18 dated 16.11.2026][2026_NCL_369019_1]",
+   "chain": "Northern Coalfields Limited||Dudichua Project",
    "value": ""
   },
   {
@@ -376,21 +385,12 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369009_1",
+   "tender_id": "2026_NCL_369024_1",
    "published": "16-Nov-2026 06:00 PM",
    "closing": "10-Dec-2026 05:00 PM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Renovation of security barracks and miscellaneous civil works at Jhingurdah magazine at Jayant Project][JNT/CED/26-27/31 dated 14.11.2026][2026_NCL_369009_1]",
-   "chain": "Northern Coalfields Limited||Jayant Project",
-   "value": ""
-  },
-  {
-   "tender_id": "2026_NCL_369034_1",
-   "published": "16-Nov-2026 06:00 PM",
-   "closing": "10-Dec-2026 05:00 PM",
-   "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Periodic Maintenance of One Maruti Ciaz Diesel Car UP 64 AA 4077 Including Head Lamp Assemblies and Rear Power Window Motor Replacement.][NCL/KKR/ENM/Tender/26-27/487][2026_NCL_369034_1]",
-   "chain": "Northern Coalfields Limited||Kakri Project",
+   "opening": "11-Dec-2026 10:00 AM",
+   "title": "[Repairing/overhauling of starters panels of Mine ETP, Booster pump house, W/S pump house etc at Dudhichua Area.][DCH/EnM/Tender/Mine/26-27/17][2026_NCL_369024_1]",
+   "chain": "Northern Coalfields Limited||Dudichua Project",
    "value": ""
   },
   {
@@ -403,21 +403,21 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_369024_1",
+   "tender_id": "2026_NCL_369034_1",
    "published": "16-Nov-2026 06:00 PM",
    "closing": "10-Dec-2026 05:00 PM",
-   "opening": "11-Dec-2026 10:00 AM",
-   "title": "[Repairing/overhauling of starters panels of Mine ETP, Booster pump house, W/S pump house etc at Dudhichua Area.][DCH/EnM/Tender/Mine/26-27/17][2026_NCL_369024_1]",
-   "chain": "Northern Coalfields Limited||Dudichua Project",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Periodic Maintenance of One Maruti Ciaz Diesel Car UP 64 AA 4077 Including Head Lamp Assemblies and Rear Power Window Motor Replacement.][NCL/KKR/ENM/Tender/26-27/487][2026_NCL_369034_1]",
+   "chain": "Northern Coalfields Limited||Kakri Project",
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_368955_1",
-   "published": "14-Nov-2026 06:00 PM",
-   "closing": "10-Dec-2026 11:00 AM",
+   "tender_id": "2026_NCL_369009_1",
+   "published": "16-Nov-2026 06:00 PM",
+   "closing": "10-Dec-2026 05:00 PM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Fabrication of rear view mirrors for 190T CAT-789 Dumpers of Amlohri Project][Aml/Excv/ETN/Web-NIT/26-27/56][2026_NCL_368955_1]",
-   "chain": "Northern Coalfields Limited||Amlori Project",
+   "title": "[Renovation of security barracks and miscellaneous civil works at Jhingurdah magazine at Jayant Project][JNT/CED/26-27/31 dated 14.11.2026][2026_NCL_369009_1]",
+   "chain": "Northern Coalfields Limited||Jayant Project",
    "value": ""
   },
   {
@@ -430,11 +430,20 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_368959_1",
+   "tender_id": "2026_NCL_368955_1",
    "published": "14-Nov-2026 06:00 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Repairing of 06Nos front suspension assembly/cylinder(Part No-3356352) of CATERPILLAR make CAT777E-100T Dumpers of Amlohri Project][Aml/Excv/ETN/Web-NIT/26-27/58][2026_NCL_368959_1]",
+   "title": "[Fabrication of rear view mirrors for 190T CAT-789 Dumpers of Amlohri Project][Aml/Excv/ETN/Web-NIT/26-27/56][2026_NCL_368955_1]",
+   "chain": "Northern Coalfields Limited||Amlori Project",
+   "value": ""
+  },
+  {
+   "tender_id": "2026_NCL_368958_1",
+   "published": "14-Nov-2026 06:00 PM",
+   "closing": "10-Dec-2026 11:00 AM",
+   "opening": "11-Dec-2026 11:00 AM",
+   "title": "[Repairing and rewinding of 02Nos failed 37kW, 415 V, 1480 RPM, Squirrel Cage induction Motor(GEC make) of 30T capacity EOT crane of 85/100 dumper section of Amlori Project.][Aml/Excv/ETN/Web-NIT/26-27/57][2026_NCL_368958_1]",
    "chain": "Northern Coalfields Limited||Amlori Project",
    "value": ""
   },
@@ -448,12 +457,12 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_368935_1",
+   "tender_id": "2026_NCL_368765_1",
    "published": "13-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Miscellaneous Civil works such as boundary wall, transformer platform etc. at Electrical Substations located in Sector B and C of Dudhichua Project.][DCH/SO(C)/26-27/ETN-23 dated 13.11.2026][2026_NCL_368935_1]",
-   "chain": "Northern Coalfields Limited||Dudichua Project",
+   "title": "[Repairing and Maintenance of different capacity of Transformers, SF6 Breaker, HT Panel installed at Main Substation and Sector Substation, Pump Starter work at Nigahi Township][NGH/EM/e-Tender/26-27/25 dated 13.11.2026][2026_NCL_368765_1]",
+   "chain": "Northern Coalfields Limited||Nigahi Project",
    "value": ""
   },
   {
@@ -466,12 +475,21 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_368890_1",
+   "tender_id": "2026_NCL_368935_1",
    "published": "13-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Repairing of Critical Cracks in ballast area and Revolving Frame of 20/90 Bajrang and Matang Dragline working at Nigahi Project.][NGH/EXCV/TENDER/26-27/045][2026_NCL_368890_1]",
-   "chain": "Northern Coalfields Limited||Nigahi Project",
+   "title": "[Miscellaneous Civil works such as boundary wall, transformer platform etc. at Electrical Substations located in Sector B and C of Dudhichua Project.][DCH/SO(C)/26-27/ETN-23 dated 13.11.2026][2026_NCL_368935_1]",
+   "chain": "Northern Coalfields Limited||Dudichua Project",
+   "value": ""
+  },
+  {
+   "tender_id": "2026_NCL_368936_1",
+   "published": "13-Nov-2026 06:55 PM",
+   "closing": "10-Dec-2026 10:00 AM",
+   "opening": "11-Dec-2026 10:00 AM",
+   "title": "[Strengthening of CHP structure and painting of CHP structure in compliance of NDT report at Krishnashila Project (Phase-2)][KSL/Civil/Tender/2026-27/ETN- 06 dtd 13.11.2026][2026_NCL_368936_1]",
+   "chain": "Northern Coalfields Limited||Krishnashila Project",
    "value": ""
   },
   {
@@ -484,11 +502,11 @@
    "value": ""
   },
   {
-   "tender_id": "2026_NCL_368765_1",
+   "tender_id": "2026_NCL_368890_1",
    "published": "13-Nov-2026 06:55 PM",
    "closing": "10-Dec-2026 11:00 AM",
    "opening": "11-Dec-2026 11:00 AM",
-   "title": "[Repairing and Maintenance of different capacity of Transformers, SF6 Breaker, HT Panel installed at Main Substation and Sector Substation, Pump Starter work at Nigahi Township][NGH/EM/e-Tender/26-27/25 dated 13.11.2026][2026_NCL_368765_1]",
+   "title": "[Repairing of Critical Cracks in ballast area and Revolving Frame of 20/90 Bajrang and Matang Dragline working at Nigahi Project.][NGH/EXCV/TENDER/26-27/045][2026_NCL_368890_1]",
    "chain": "Northern Coalfields Limited||Nigahi Project",
    "value": ""
   },
@@ -499,15 +517,6 @@
    "opening": "11-Dec-2026 11:00 AM",
    "title": "[Complete dismantling, transportation and re-erection of 02 nos. of existing high mast towers at suitable locations in the mines of Block-B Project][NCL/BB/EnM/Tender/26-27/15 dated 12.11.2026][2026_NCL_368895_1]",
    "chain": "Northern Coalfields Limited||Gorbi/Block B Project",
-   "value": ""
-  },
-  {
-   "tender_id": "2026_NCL_368936_1",
-   "published": "13-Nov-2026 06:55 PM",
-   "closing": "10-Dec-2026 10:00 AM",
-   "opening": "11-Dec-2026 10:00 AM",
-   "title": "[Strengthening of CHP structure and painting of CHP structure in compliance of NDT report at Krishnashila Project (Phase-2)][KSL/Civil/Tender/2026-27/ETN- 06 dtd 13.11.2026][2026_NCL_368936_1]",
-   "chain": "Northern Coalfields Limited||Krishnashila Project",
    "value": ""
   },
   {
