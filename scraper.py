@@ -1247,6 +1247,11 @@ def rows_from_manual(source, old_by_id, status):
             pass
         if item.get("opening"):
             row["bid_opening"] = item["opening"]
+        old = old_by_id.get(row["tender_id"])
+        if old:  # the list has no corrigendum info: keep what we already know
+            row.pop("corrigendum_count", None)
+            if not old.get("corrigendum_count") and old.get("corrigenda"):
+                row["corrigendum_count"] = len(old["corrigenda"])
         rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
     have = {r["tender_id"] for r in rows}
     if source == "COAL" and cap.get("only") == "NCL":
