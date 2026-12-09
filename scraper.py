@@ -1220,6 +1220,57 @@ def merge_listing(old_row, listing_row):
     return merge_keep_good(old_row, update)
 
 
+MANUAL_DIR = os.path.join(os.path.dirname(DATA_PATH) or ".", "manual")
+
+
+def rows_from_manual(source, old_by_id, status):
+    """New-style portals (list only after a captcha): use the list the owner captured with the
+    RSP Tender Capture extension (data/manual/<SOURCE>.json). Coal India = NCL only.
+    Returns None when there is no usable capture."""
+    try:
+        with open(os.path.join(MANUAL_DIR, f"{source}.json"), encoding="utf-8") as fh:
+            cap = json.load(fh)
+    except Exception:
+        return None
+    items = [r for r in cap.get("rows") or [] if r.get("tender_id")]
+    if not items:
+        return None
+    rows = []
+    for item in items:
+        hint = " ".join(str(item.get(k) or "") for k in ("published", "closing", "title", "chain"))
+        row = row_from_listing(source, item.get("chain", ""), "", hint)
+        if not row:
+            continue
+        try:
+            row["pac"] = float(re.sub(r"[^\d.]", "", str(item.get("value") or ""))) or None
+        except ValueError:
+            pass
+        if item.get("opening"):
+            row["bid_opening"] = item["opening"]
+        rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
+    have = {r["tender_id"] for r in rows}
+    if source == "COAL" and cap.get("only") == "NCL":
+        keep_old = lambda r: False          # website shows NCL only for Coal India
+    elif cap.get("complete"):
+        keep_old = lambda r: False          # full list captured: anything missing is no longer live
+    else:
+        keep_old = lambda r: True
+    rows += [merge_keep_good(r, {}) for r in old_by_id.values()
+             if r.get("source") == source and r.get("tender_id") not in have and keep_old(r)]
+    status.update({
+        "mode": "manual_capture",
+        "manual_captured_at": cap.get("captured_at"),
+        "organisations_total": len({r.get("organisation") for r in rows}) or 1,
+        "organisations_scanned": len({r.get("organisation") for r in rows}) or 1,
+        "links_found": len(items),
+        "listing_records": len(items),
+        "complete": True,
+        "finished_at": datetime.now(timezone.utc).isoformat(),
+    })
+    print(f"{source}: using manual capture from {cap.get('captured_at')} ({len(items)} tenders)")
+    return rows
+
+
 def scan_portal(source, old_by_id):
     client = PortalClient(source)
     start = time.monotonic()
@@ -1239,6 +1290,10 @@ def scan_portal(source, old_by_id):
     found = {}
     try:
         orgs = client.organisation_links()
+        if not orgs:
+            manual = rows_from_manual(source, old_by_id, status)
+            if manual is not None:
+                return manual, status
         if not orgs and any(row.get("source") == source for row in old_by_id.values()):
             # Maintenance / error page: no organisation table at all. Never wipe the list.
             raise RuntimeError("portal returned no organisation list (maintenance?) - kept previous tenders")
@@ -1277,6 +1332,10 @@ def scan_portal(source, old_by_id):
             uniq.append((org, detail_url, hint, old))
     status["links_found"] = len(uniq)
     old_count = sum(1 for row in old_by_id.values() if row.get("source") == source)
+    if not uniq:
+        manual = rows_from_manual(source, old_by_id, status)
+        if manual is not None:
+            return manual, status
     if not uniq and old_count:
         # Every organisation page came back empty (portal maintenance). Keep the old list.
         status["errors"].append("portal returned no tenders (maintenance?) - kept previous tenders")
