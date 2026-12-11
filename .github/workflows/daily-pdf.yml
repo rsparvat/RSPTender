@@ -19,6 +19,10 @@ on:
         description: 'Aaj ki PDF dobara banao aur Telegram par bhejo (chahe pehle ja chuki ho)'
         type: boolean
         default: false
+      no_telegram:
+        description: 'Sirf website ki PDF dobara banao, Telegram par mat bhejo'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,7 +49,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Make the PDFs and post them
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ !inputs.no_telegram && secrets.TELEGRAM_BOT_TOKEN || '' }}
           TELEGRAM_CHAT_IDS: ${{ vars.TELEGRAM_CHAT_IDS }}
           FORCE: ${{ inputs.force && '1' || '' }}
         run: python daily_pdf.py
