@@ -746,7 +746,9 @@ def restore_missing_sources(old_rows):
     during portal maintenance), bring them back from the newest saved list in git
     history that still had them, so the website never goes blank."""
     import subprocess
-    missing = [s for s in ("MP", "COAL") if not any(r.get("source") == s for r in old_rows)]
+    minimum = {"MP": 2000, "COAL": 1}  # MP always has thousands; far fewer means a bad save
+    have = {s: sum(1 for r in old_rows if r.get("source") == s) for s in minimum}
+    missing = [s for s in minimum if have[s] < minimum[s]]
     if not missing:
         return old_rows
     print(f"cache has no tenders for {missing}; looking in git history")
@@ -770,8 +772,9 @@ def restore_missing_sources(old_rows):
                 continue
             for src in list(missing):
                 got = [r for r in rows if r.get("source") == src and r.get("tender_id")]
-                if got:
-                    old_rows = old_rows + got
+                if len(got) >= minimum[src]:
+                    ids = {r.get("tender_id") for r in old_rows}
+                    old_rows = old_rows + [r for r in got if r.get("tender_id") not in ids]
                     missing.remove(src)
                     print(f"  restored {len(got)} {src} tenders from {sha[:7]}")
             if not missing:
@@ -1311,6 +1314,28 @@ def rows_from_manual(source, old_by_id, status):
                 row["detail_fetched"] = cap.get("captured_at") or row.get("detail_fetched")
                 rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
                 continue
+        if item.get("fields") and not item.get("closing"):
+            # Login-mode capture: details read in the browser as label/value pairs.
+            f = item["fields"]
+            g = lambda *ks: next((str(f[k]) for k in ks if f.get(k)), "")
+            hint = (f"{g('Published Date')} {g('Bid Submission End Date')} "
+                    f"[{g('Title', 'Work Description', 'Tender Title')}][{g('Tender Reference Number')}][{item['tender_id']}] "
+                    f"{g('Organisation Chain')}")
+            row = row_from_listing(source, g("Organisation Chain"), "", hint)
+            if row:
+                apply_manual_detail(row, {"fields": f, "corr": item.get("corr") or []}, cap.get("captured_at", ""))
+                if source == "MP":
+                    row["district"] = district_from_hints(" ".join(str(row.get(k) or "") for k in (
+                        "location", "organisation", "org_unit", "work_en", "nit_ref")) + " " + g("Bid Opening Place"))
+                    row["district_city"] = resolve_mp_district_city(row)
+                row["status"] = status_for(row)
+                rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
+            continue
+        if item.get("listonly"):
+            old = old_by_id.get(item["tender_id"])
+            if old:
+                rows.append(merge_keep_good(old, {}))
+            continue
         hint = " ".join(str(item.get(k) or "") for k in ("published", "closing", "title", "chain"))
         row = row_from_listing(source, item.get("chain", ""), "", hint)
         if not row:
@@ -1332,7 +1357,7 @@ def rows_from_manual(source, old_by_id, status):
     have = {r["tender_id"] for r in rows}
     if source == "COAL" and cap.get("only") == "NCL":
         keep_old = lambda r: False          # website shows NCL only for Coal India
-    elif cap.get("complete"):
+    elif cap.get("complete") and len(items) >= 0.9 * sum(1 for r in old_by_id.values() if r.get("source") == source):
         keep_old = lambda r: False          # full list captured: anything missing is no longer live
     else:
         keep_old = lambda r: True
