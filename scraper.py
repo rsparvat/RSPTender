@@ -1356,7 +1356,8 @@ def rows_from_manual(source, old_by_id, status):
         rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
     have = {r["tender_id"] for r in rows}
     if source == "COAL" and cap.get("only") == "NCL":
-        keep_old = lambda r: False          # website shows NCL only for Coal India
+        # website shows NCL only for Coal India; a partial capture keeps the NCL tenders it missed
+        keep_old = lambda r: (not cap.get("complete")) and r.get("organisation_short") == "NCL"
     elif cap.get("complete") and len(items) >= 0.9 * sum(1 for r in old_by_id.values() if r.get("source") == source):
         keep_old = lambda r: False          # full list captured: anything missing is no longer live
     else:
