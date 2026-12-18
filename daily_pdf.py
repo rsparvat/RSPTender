@@ -214,7 +214,10 @@ def telegram_send(path, fname, caption):
 def main():
     # Several scheduled runs each morning (GitHub often starts them late); only the
     # first one makes and posts the PDFs. A manual run (FORCE=1) always does it.
-    if os.environ.get("FORCE") != "1":
+    # REFRESH_ONLY=1: tender data changed during the day -> remake the pdf.html PDFs only
+    # (no Telegram, and today's morning post is not marked as done).
+    refresh_only = os.environ.get("REFRESH_ONLY") == "1"
+    if os.environ.get("FORCE") != "1" and not refresh_only:
         try:
             with open(os.path.join(OUT_DIR, "today.json"), encoding="utf-8") as fh:
                 done = json.load(fh).get("iso")
@@ -283,8 +286,17 @@ def main():
             if f[1] and (f[0].endswith("_Today.pdf") or all_day)]
     log("posting:", ", ".join(f[0] for f, _ in send) or "nothing", "| all-tenders day:", all_day)
     # For share.html (send the same PDFs + text to WhatsApp from the phone).
+    iso = now.date().isoformat()
+    if refresh_only:
+        try:
+            with open(os.path.join(OUT_DIR, "today.json"), encoding="utf-8") as fh:
+                iso = json.load(fh).get("iso") or ""
+        except Exception:
+            iso = ""
+        send = []
+        log("refresh only: PDFs remade for the website, nothing posted")
     with open(os.path.join(OUT_DIR, "today.json"), "w", encoding="utf-8") as fh:
-        json.dump({"date": day, "iso": now.date().isoformat(), "data_at": upd, "all_day": all_day, "links": link_text("wa").strip(),
+        json.dump({"date": day, "iso": iso, "data_at": upd, "all_day": all_day, "links": link_text("wa").strip(),
                    "items": [{"file": f[0], "name": f[6], "count": len(f[1]), "caption": cap,
                               "send": bool(f[1]) and (f[0].endswith("_Today.pdf") or all_day)}
                              for f, cap in zip(files, captions)]}, fh, ensure_ascii=False, indent=1)
