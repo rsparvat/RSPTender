@@ -1407,6 +1407,10 @@ def scan_portal(source, old_by_id):
         status["organisations_total"] = len(orgs)
         status["organisation_names"] = sorted({clean(name) for name, _ in orgs if clean(name)}, key=str.casefold)
     except Exception as exc:
+        manual = rows_from_manual(source, old_by_id, status)
+        if manual is not None:   # portal blocked / changed: use the owner's latest capture
+            status["portal_error"] = f"organisation index failed: {exc}"[:300]
+            return manual, status
         status["errors"].append(f"organisation index failed: {exc}")
         cached = [
             merge_keep_good(row, {})
@@ -1681,6 +1685,84 @@ def send_telegram(text):
             print(f"telegram: failed for {chat}: {exc}")
 
 
+
+def alert_updates(rows, old_by_id):
+    """After every refresh: post new tenders and extended last dates (Singrauli MP + NCL, the
+    same tenders as the channel's daily PDFs) to Telegram, and tell the workflow to refresh
+    the pdf.html PDFs. Returns True when something changed for those tenders."""
+    def watched(r):
+        if r.get("source") == "COAL":
+            return r.get("organisation_short") == "NCL"
+        return "singrauli" in f"{r.get('district', '')} {r.get('district_city', '')}".lower()
+
+    def money(v):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return ""
+        return "₹" + f"{v:,.0f}" if v else ""
+
+    old_sources = {o.get("source") for o in old_by_id.values()}
+    new, extended, changed = [], [], False
+    for r in rows:
+        if not watched(r) or r.get("source") not in old_sources:
+            continue   # no earlier list for this portal: everything would look "new"
+        old = old_by_id.get(r.get("tender_id", ""))
+        if old is None:
+            changed = True
+            if r.get("is_active"):
+                new.append(r)
+            continue
+        if r.get("is_changed") and any(str(old.get(k, "")) != str(r.get(k, "")) for k in
+                                       ("bid_end", "pac", "tender_fee", "processing_fee", "emd", "corrigendum_count")):
+            changed = True
+        o_end, n_end = parse_dt(old.get("bid_end")), parse_dt(r.get("bid_end"))
+        if o_end and n_end and n_end > o_end and r.get("is_active"):
+            extended.append((r, old.get("bid_end")))
+    if not (new or extended):
+        return changed
+
+    def item(r):
+        work = clean(r.get("work_hi") or r.get("work_en") or r.get("title") or "")
+        work = work[:110] + ("…" if len(work) > 110 else "")
+        org = r.get("organisation_short") or r.get("organisation") or ""
+        place = r.get("district_city") or r.get("district") or ""
+        extra = " | ".join(x for x in (f"EMD {money(r.get('emd'))}" if money(r.get("emd")) else "",
+                                        f"लागत {money(r.get('pac'))}" if money(r.get("pac")) else "") if x)
+        return f"• {work}\n  {org}{' – ' + place if place else ''}\n  ID: {r.get('tender_id')}" + (f"\n  {extra}" if extra else "")
+
+    LIMIT = 25
+    parts = []
+    if new:
+        lines = [f"🆕 नए टेंडर / New Tenders: {len(new)}"]
+        for r in sorted(new, key=lambda x: parse_dt(x.get("bid_end")) or datetime.max)[:LIMIT]:
+            lines.append(item(r) + f"\n  अंतिम तिथि / Last Date: {r.get('bid_end')}")
+        if len(new) > LIMIT:
+            lines.append(f"…और {len(new) - LIMIT} नए टेंडर वेबसाइट पर")
+        parts.append("\n".join(lines))
+    if extended:
+        lines = [f"📅 तारीख बढ़ी / Date Extended: {len(extended)}"]
+        for r, was in sorted(extended, key=lambda x: parse_dt(x[0].get("bid_end")) or datetime.max)[:LIMIT]:
+            lines.append(item(r) + f"\n  पहले / Earlier: {was}\n  अब / Now: {r.get('bid_end')}")
+        if len(extended) > LIMIT:
+            lines.append(f"…और {len(extended) - LIMIT} टेंडर की तारीख बढ़ी – वेबसाइट पर देखें")
+        parts.append("\n".join(lines))
+    head = f"🔔 टेंडर अपडेट (सिंगरौली MP + NCL) – {datetime.now(IST_TZ).strftime('%d/%m/%Y %I:%M %p')}"
+    foot = ("🌐 पूरी लिस्ट: https://tenders.rsparvat.com\n📄 PDF: https://tenders.rsparvat.com/pdf.html\n"
+            "🏢 https://rsparvat.com\n– रमाशंकर पर्वत (9752318084)")
+    blocks = [head] + "\n\n".join(parts).split("\n") + ["", foot]
+    msg, out = "", []
+    for line in blocks:   # Telegram allows 4096 characters per message
+        if len(msg) + len(line) + 1 > 3900:
+            out.append(msg)
+            msg = ""
+        msg += line + "\n"
+    out.append(msg)
+    for m in out:
+        send_telegram(m.strip())
+    return True
+
+
 def track_portal_health(scan_status, prev_status, rows, counts):
     """Mark each portal up/down, keep when it was last OK, and post to Telegram once when a
     portal goes down (after 3 failed runs in a row, ~1.5 h) and once when it comes back."""
@@ -1688,9 +1770,15 @@ def track_portal_health(scan_status, prev_status, rows, counts):
     for source, st in scan_status.items():
         prev = prev_status.get(source) or {}
         ok = bool(st.get("organisations_total")) and bool(st.get("links_found"))
+        manual_at = st.get("manual_captured_at") if st.get("mode") == "manual_capture" else None
+        if manual_at:   # list came from the extension: fresh only if captured in the last 30 hours
+            try:
+                ok = (datetime.now(timezone.utc) - datetime.fromisoformat(manual_at.replace("Z", "+00:00"))).total_seconds() < 30 * 3600
+            except ValueError:
+                ok = False
         st["portal_ok"] = ok
         if ok:
-            st["portal_ok_at"] = now
+            st["portal_ok_at"] = manual_at or now
             st["down_runs"] = 0
         else:
             st["down_runs"] = int(prev.get("down_runs") or (0 if prev.get("organisations_total") else 1)) + 1
@@ -1753,6 +1841,14 @@ def main():
     counts = enrich_counts(rows, old_by_id)
     slim_portal_fields(rows)
     track_portal_health(scan_status, prev_status, rows, counts)
+    try:
+        refresh_pdf = alert_updates(rows, old_by_id)
+    except Exception as exc:   # alerts must never stop the data refresh
+        print(f"update alert failed: {exc}")
+        refresh_pdf = False
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            fh.write(f"pdf_refresh={'1' if refresh_pdf else '0'}\n")
     errors = [f"{src}: {err}" for src, st in scan_status.items() for err in st.get("errors", [])]
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
