@@ -1719,6 +1719,32 @@ def alert_updates(rows, old_by_id):
         o_end, n_end = parse_dt(old.get("bid_end")), parse_dt(r.get("bid_end"))
         if o_end and n_end and n_end > o_end and r.get("is_active"):
             extended.append((r, old.get("bid_end")))
+    # Never post the same alert twice (a run whose data commit failed is repeated by the next run).
+    state_path = os.path.join(os.path.dirname(DATA_PATH) or ".", "alert_state.json")
+    now_iso = datetime.now(timezone.utc).isoformat()
+    try:
+        with open(state_path, encoding="utf-8") as fh:
+            sent = json.load(fh).get("sent") or {}
+    except FileNotFoundError:
+        # First run with this file (18/12/2026: that day's alerts were already posted once):
+        # remember every current tender, post nothing.
+        sent = {}
+        for r in rows:
+            if watched(r):
+                sent[f"N|{r.get('tender_id')}"] = now_iso
+                sent[f"E|{r.get('tender_id')}|{r.get('bid_end')}"] = now_iso
+    except Exception:
+        sent = {}
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    sent = {k: v for k, v in sent.items() if v >= cutoff}
+    new = [r for r in new if f"N|{r.get('tender_id')}" not in sent]
+    extended = [(r, was) for r, was in extended if f"E|{r.get('tender_id')}|{r.get('bid_end')}" not in sent]
+    for r in new:
+        sent[f"N|{r.get('tender_id')}"] = now_iso
+    for r, _ in extended:
+        sent[f"E|{r.get('tender_id')}|{r.get('bid_end')}"] = now_iso
+    with open(state_path, "w", encoding="utf-8") as fh:
+        json.dump({"sent": sent}, fh, ensure_ascii=False, separators=(",", ":"))
     if not (new or extended):
         return changed
 
