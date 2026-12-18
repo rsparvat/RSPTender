@@ -23,6 +23,10 @@ on:
         description: 'Sirf website ki PDF dobara banao, Telegram par mat bhejo'
         type: boolean
         default: false
+      refresh_only:
+        description: 'Tender data badla hai: pdf.html ki PDF nayi banao (Telegram nahi, subah ki post bani rahe)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,7 +53,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Make the PDFs and post them
         env:
-          TELEGRAM_BOT_TOKEN: ${{ !inputs.no_telegram && secrets.TELEGRAM_BOT_TOKEN || '' }}
+          TELEGRAM_BOT_TOKEN: ${{ !inputs.no_telegram && !inputs.refresh_only && secrets.TELEGRAM_BOT_TOKEN || '' }}
+          REFRESH_ONLY: ${{ inputs.refresh_only && '1' || '' }}
           TELEGRAM_CHAT_IDS: ${{ vars.TELEGRAM_CHAT_IDS }}
           FORCE: ${{ inputs.force && '1' || '' }}
         run: python daily_pdf.py
