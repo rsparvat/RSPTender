@@ -280,6 +280,8 @@ def resolve_mp_district_city(row):
 
 
 def status_for(row, now=None):
+    if row.get("cancelled"):   # dropped from the portal's live list before its last date
+        return "Closed"
     now = now or datetime.now()
     bid_end = parse_dt(row.get("bid_end"))
     if not bid_end:
@@ -1355,15 +1357,52 @@ def rows_from_manual(source, old_by_id, status):
                 row["corrigendum_count"] = len(old["corrigenda"])
         rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
     have = {r["tender_id"] for r in rows}
-    if source == "COAL" and cap.get("only") == "NCL":
+    for r in rows:   # in the portal's live list again: not cancelled
+        r.pop("cancelled", None)
+        r.pop("cancelled_at", None)
+    old_active = sum(1 for r in old_by_id.values() if r.get("source") == source
+                     and not r.get("cancelled") and status_for(r) != "Closed")
+    # Tenders this login has already bid on are not in "Search Active Tenders" any more (they
+    # move to the bid list): they are still live for everyone else.
+    bid_ids = set(cap.get("bids") or [])
+    for tid in bid_ids - have:
+        old = old_by_id.get(tid)
+        if old and old.get("source") == source:
+            r = merge_keep_good(old, {})
+            r.pop("cancelled", None)
+            r.pop("cancelled_at", None)
+            rows.append(r)
+            have.add(tid)
+    if cap.get("complete") and cap.get("mode") == "login" and cap.get("bids_ok") and len(items) >= 0.8 * old_active:
+        # Full login list: a tender whose last date has not passed but which is no longer in the
+        # portal's live list was cancelled / withdrawn. Keep it (hidden) for 30 days, so a later
+        # re-tender can be linked to it.
+        now_iso = datetime.now(timezone.utc).isoformat()
+        month_ago = datetime.now() - timedelta(days=30)
+        for r in old_by_id.values():
+            if r.get("source") != source or r.get("tender_id") in have:
+                continue
+            end = parse_dt(r.get("bid_end"))
+            if not r.get("cancelled") and end and end > datetime.now():
+                r = merge_keep_good(r, {})
+                r["cancelled"] = True
+                r["cancelled_at"] = now_iso
+                rows.append(r)
+            elif end and end > month_ago:
+                rows.append(merge_keep_good(r, {}))
+        cancelled_now = sum(1 for r in rows if r.get("cancelled_at") == now_iso)
+        print(f"{source}: {cancelled_now} tenders left the live list before their last date (cancelled)")
+        keep_old = None
+    elif source == "COAL" and cap.get("only") == "NCL":
         # website shows NCL only for Coal India; a partial capture keeps the NCL tenders it missed
         keep_old = lambda r: (not cap.get("complete")) and r.get("organisation_short") == "NCL"
     elif cap.get("complete") and len(items) >= 0.9 * sum(1 for r in old_by_id.values() if r.get("source") == source):
         keep_old = lambda r: False          # full list captured: anything missing is no longer live
     else:
         keep_old = lambda r: True
-    rows += [merge_keep_good(r, {}) for r in old_by_id.values()
-             if r.get("source") == source and r.get("tender_id") not in have and keep_old(r)]
+    if keep_old:
+        rows += [merge_keep_good(r, {}) for r in old_by_id.values()
+                 if r.get("source") == source and r.get("tender_id") not in have and keep_old(r)]
     status.update({
         "mode": "manual_capture",
         "manual_captured_at": cap.get("captured_at"),
@@ -1526,6 +1565,50 @@ def scan_portal(source, old_by_id):
     return list(found.values()), status
 
 
+RETENDER_RE = re.compile(
+    r"re[\s\-]*e?[\s\-]*tender|re[\s\-]*invit|\b(?:2nd|3rd|4th|5th|second|third|fourth|fifth)\s+(?:call|attempt|invitation)"
+    r"|पुनः\s*निविदा|पुनर्निविदा|पुनः\s*टेंडर", re.I)
+
+
+def link_retenders(rows):
+    """Mark re-tenders: the portal text says so (Re-tender / 2nd call / पुनः निविदा), or the same office
+    published the same work again after the earlier tender was cancelled or closed. The earlier
+    tender ID is kept in retender_of (shown on the website and in Telegram alerts)."""
+    norm_work = lambda r: re.sub(r"[^a-z0-9]+", " ", str(r.get("work_en") or "").lower()).strip()
+    groups = {}
+    for r in rows:
+        groups.setdefault((r.get("source"), r.get("org_unit") or r.get("organisation")), []).append(r)
+    for group in groups.values():
+        earlier = [r for r in group if r.get("cancelled") or not r.get("is_active")]
+        for r in group:
+            if not r.get("is_active"):
+                continue
+            text = " ".join(str(r.get(k) or "") for k in ("work_en", "title", "nit_ref", "work_description"))
+            r["is_retender"] = bool(RETENDER_RE.search(text)) or bool(r.get("retender_of"))
+            if r.get("retender_of"):
+                continue
+            w = norm_work(r)
+            if len(w) < 35:   # short names like "Medicine Purchase" repeat for unrelated tenders
+                continue
+            base = r["tender_id"].rsplit("_", 1)[0]
+            pub = parse_dt(r.get("published_date"))
+            best = None
+            for e in earlier:
+                if e["tender_id"].rsplit("_", 1)[0] == base or e["tender_id"] > r["tender_id"] or norm_work(e) != w:
+                    continue
+                e_end = parse_dt(e.get("bid_end"))
+                if pub and e_end and not (pub - timedelta(days=60) <= e_end <= pub + timedelta(days=30)) and not e.get("cancelled"):
+                    continue
+                if best is None or e["tender_id"] > best["tender_id"]:
+                    best = e
+            if best:
+                r["retender_of"] = best["tender_id"]
+                r["is_retender"] = True
+        for r in group:
+            if not r.get("is_retender"):
+                r.pop("is_retender", None)
+
+
 def enrich_counts(rows, old_by_id):
     today = datetime.now().date()
     for row in rows:
@@ -1563,6 +1646,7 @@ def enrich_counts(rows, old_by_id):
             if row.get("source") == "COAL"
             else resolve_mp_district_city(row)
         )
+    link_retenders(rows)
     counts = {}
     for source in PORTALS:
         subset = [r for r in rows if r.get("source") == source]
@@ -1574,6 +1658,8 @@ def enrich_counts(rows, old_by_id):
             "new_changed": sum(1 for r in subset if r.get("is_new") or r.get("is_changed")),
             "corrigendum": sum(1 for r in subset if int(r.get("corrigendum_count") or 0) > 0),
             "extended": sum(1 for r in subset if r.get("is_extended")),
+            "cancelled": sum(1 for r in subset if r.get("cancelled")),
+            "retender": sum(1 for r in subset if r.get("is_retender")),
         }
     return counts
 
@@ -1703,11 +1789,16 @@ def alert_updates(rows, old_by_id):
         return "₹" + f"{v:,.0f}" if v else ""
 
     old_sources = {o.get("source") for o in old_by_id.values()}
-    new, extended, changed = [], [], False
+    new, extended, cancelled, changed = [], [], [], False
     for r in rows:
         if not watched(r) or r.get("source") not in old_sources:
             continue   # no earlier list for this portal: everything would look "new"
         old = old_by_id.get(r.get("tender_id", ""))
+        if r.get("cancelled"):
+            if old and not old.get("cancelled"):
+                changed = True
+                cancelled.append(r)
+            continue
         if old is None:
             changed = True
             if r.get("is_active"):
@@ -1739,13 +1830,16 @@ def alert_updates(rows, old_by_id):
     sent = {k: v for k, v in sent.items() if v >= cutoff}
     new = [r for r in new if f"N|{r.get('tender_id')}" not in sent]
     extended = [(r, was) for r, was in extended if f"E|{r.get('tender_id')}|{r.get('bid_end')}" not in sent]
+    cancelled = [r for r in cancelled if f"C|{r.get('tender_id')}" not in sent]
+    for r in cancelled:
+        sent[f"C|{r.get('tender_id')}"] = now_iso
     for r in new:
         sent[f"N|{r.get('tender_id')}"] = now_iso
     for r, _ in extended:
         sent[f"E|{r.get('tender_id')}|{r.get('bid_end')}"] = now_iso
     with open(state_path, "w", encoding="utf-8") as fh:
         json.dump({"sent": sent}, fh, ensure_ascii=False, separators=(",", ":"))
-    if not (new or extended):
+    if not (new or extended or cancelled):
         return changed
 
     def item(r):
@@ -1762,7 +1856,10 @@ def alert_updates(rows, old_by_id):
     if new:
         lines = [f"🆕 नए टेंडर / New Tenders: {len(new)}"]
         for r in sorted(new, key=lambda x: parse_dt(x.get("bid_end")) or datetime.max)[:LIMIT]:
-            lines.append(item(r) + f"\n  अंतिम तिथि / Last Date: {r.get('bid_end')}")
+            rt = ""
+            if r.get("is_retender"):
+                rt = "\n  🔁 पुनः टेंडर / Re-tender" + (f" (पहले / Earlier ID: {r['retender_of']})" if r.get("retender_of") else "")
+            lines.append(item(r) + rt + f"\n  अंतिम तिथि / Last Date: {r.get('bid_end')}")
         if len(new) > LIMIT:
             lines.append(f"…और {len(new) - LIMIT} नए टेंडर वेबसाइट पर")
         parts.append("\n".join(lines))
@@ -1772,6 +1869,13 @@ def alert_updates(rows, old_by_id):
             lines.append(item(r) + f"\n  पहले / Earlier: {was}\n  अब / Now: {r.get('bid_end')}")
         if len(extended) > LIMIT:
             lines.append(f"…और {len(extended) - LIMIT} टेंडर की तारीख बढ़ी – वेबसाइट पर देखें")
+        parts.append("\n".join(lines))
+    if cancelled:
+        lines = [f"❌ रद्द / Cancelled (पोर्टल की लाइव लिस्ट से हटे): {len(cancelled)}"]
+        for r in sorted(cancelled, key=lambda x: parse_dt(x.get("bid_end")) or datetime.max)[:LIMIT]:
+            lines.append(item(r) + f"\n  अंतिम तिथि थी / Last date was: {r.get('bid_end')}")
+        if len(cancelled) > LIMIT:
+            lines.append(f"…और {len(cancelled) - LIMIT} टेंडर रद्द")
         parts.append("\n".join(lines))
     head = f"🔔 टेंडर अपडेट (सिंगरौली MP + NCL) – {datetime.now(IST_TZ).strftime('%d/%m/%Y %I:%M %p')}"
     foot = ("🌐 पूरी लिस्ट: https://tenders.rsparvat.com\n📄 PDF: https://tenders.rsparvat.com/pdf.html\n"
