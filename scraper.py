@@ -1267,7 +1267,7 @@ def apply_manual_detail(row, detail, captured_at=""):
     bid_end = pv("Bid Submission End Date")
     if parse_dt(bid_end):
         row["bid_end"], row["bid_end_iso"] = bid_end, iso_dt(bid_end)
-    published = pv("Published Date")
+    published = pv("Publish Date", "Published Date", "e-Published Date") or pv("Document Download / Sale Start Date")
     if parse_dt(published):
         row["published_date"], row["published_iso"] = published, iso_dt(published)
     corr = []
@@ -1570,6 +1570,19 @@ RETENDER_RE = re.compile(
     r"|पुनः\s*निविदा|पुनर्निविदा|पुनः\s*टेंडर", re.I)
 
 
+def fix_published(rows):
+    """The login list gives no published date and its detail page calls it "Publish Date", so it was
+    filled with the last date. Use the portal's Publish Date, else Document Download / Sale Start
+    Date (set when the tender is published)."""
+    for r in rows:
+        pf = r.get("portal_fields") if isinstance(r.get("portal_fields"), dict) else {}
+        pub = next((pf[k] for k in ("Publish Date", "Published Date", "e-Published Date") if parse_dt(pf.get(k))), "")
+        if not pub and (not r.get("published_date") or r.get("published_date") == r.get("bid_end")):
+            pub = pf.get("Document Download / Sale Start Date") if parse_dt(pf.get("Document Download / Sale Start Date")) else ""
+        if pub and pub != r.get("published_date"):
+            r["published_date"], r["published_iso"] = pub, iso_dt(pub)
+
+
 def link_retenders(rows):
     """Mark re-tenders: the portal text says so (Re-tender / 2nd call / पुनः निविदा), or the same office
     published the same work again after the earlier tender was cancelled or closed. The earlier
@@ -1646,6 +1659,7 @@ def enrich_counts(rows, old_by_id):
             if row.get("source") == "COAL"
             else resolve_mp_district_city(row)
         )
+    fix_published(rows)
     link_retenders(rows)
     counts = {}
     for source in PORTALS:
@@ -1721,7 +1735,7 @@ def repair_organisation_names(rows):
 # footer text); keeping them made data/tenders.json several times bigger and slower.
 PORTAL_FIELDS_KEEP = {
     "Organisation Chain", "Tender Reference Number", "Tender ID", "Tender Type", "Form of contract",
-    "Tender Category", "Product Category", "Sub category", "Sub Category", "Contract Type",
+    "Tender Category", "Product Category", "Sub category", "Sub Category", "Contract Type", "Publish Date",
     "Tender Value in ₹", "Location", "Pincode", "Bid Opening Place", "Period Of Work(Days)",
     "Work Description", "Title", "Pre Bid Meeting Place", "Pre Bid Meeting Date",
     "Published Date", "Bid Opening Date", "Document Download / Sale Start Date",
