@@ -96,6 +96,8 @@ def table(rows, show_area=True):
     for i, t in enumerate(rows, 1):
         tid = esc(t.get("tender_id"))
         link = t.get("detail_url")
+        if link and "session=T" in link:   # only works inside a portal login session
+            link = ""
         tid_html = f'<a href="{esc(link)}" rel="nofollow">{tid}</a>' if link else tid
         hi = f'<span class="hi" lang="hi">{esc(t.get("work_hi"))}</span>' if t.get("work_hi") else ""
         corr = f' <b>(Corrigendum {t.get("corrigendum_count")})</b>' if t.get("corrigendum_count") else ""
