@@ -176,6 +176,8 @@ def district_from_hints(value):
         "Shahdol": ["shahdol", "bansagar"],
         "Umaria": ["umaria", "birsinghpur", "sgtps"],
         "Rewa": ["rewa", "tons hydel"],
+        "Khandwa": ["khandwa", "omkareshwar"],
+        "Chhatarpur": ["chhatarpur", "chhatrasal bundelkhand", "mcbu"],
         "Shivpuri": ["shivpuri", "pohari"],
         "Ujjain": ["ujjain", "umc"],
         "Sidhi": ["sidhi"],
@@ -1267,6 +1269,9 @@ def apply_manual_detail(row, detail, captured_at=""):
     bid_end = pv("Bid Submission End Date")
     if parse_dt(bid_end):
         row["bid_end"], row["bid_end_iso"] = bid_end, iso_dt(bid_end)
+    opening = pv("Bid Opening Date")
+    if parse_dt(opening):
+        row["bid_opening"] = opening
     published = pv("Publish Date", "Published Date", "e-Published Date") or pv("Document Download / Sale Start Date")
     if parse_dt(published):
         row["published_date"], row["published_iso"] = published, iso_dt(published)
