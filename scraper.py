@@ -1262,6 +1262,8 @@ def apply_manual_detail(row, detail, captured_at=""):
         value = money_num(pv(*labels))
         if value is not None:
             row[key] = value
+            if key == "processing_fee":
+                row.pop("processing_fee_est", None)
     if row.get("tender_fee") is not None or row.get("processing_fee") is not None:
         row["total_fee"] = (row.get("tender_fee") or 0) + (row.get("processing_fee") or 0)
     if row.get("total_fee") is not None or row.get("emd") is not None:
@@ -1575,6 +1577,34 @@ RETENDER_RE = re.compile(
     r"|पुनः\s*निविदा|पुनर्निविदा|पुनः\s*टेंडर", re.I)
 
 
+def estimate_processing_fee(pac):
+    """MP Tenders portal charge: 0.01% of the tender value (rounded to the rupee), at least ₹250 and
+    at most ₹1,300, plus 18% GST. Matches the portal exactly for 4294 of 4404 tenders checked
+    (20/12/2026); some departments cap it at ₹1,000 (₹1,180 with GST)."""
+    if not pac or pac <= 0:
+        return None
+    return float(round(min(max(round(pac * 0.0001), 250), 1300) * 1.18))
+
+
+def fill_processing_fee(rows):
+    """The login detail page does not show the portal processing fee, so most MP tenders had none and
+    "Tender Fees + Portal Charges" showed the tender fee alone. Fill an estimate, marked with
+    processing_fee_est (shown with ≈), until the portal's own figure is captured."""
+    for r in rows:
+        if r.get("source") != "MP":
+            continue
+        if r.get("processing_fee") is None or r.get("processing_fee_est"):
+            est = estimate_processing_fee(r.get("pac"))
+            if est is None:
+                if r.pop("processing_fee_est", None):
+                    r["processing_fee"] = None
+            else:
+                r["processing_fee"], r["processing_fee_est"] = est, True
+        if r.get("tender_fee") is not None or r.get("processing_fee") is not None:
+            r["total_fee"] = (r.get("tender_fee") or 0) + (r.get("processing_fee") or 0)
+            r["total_payable"] = r["total_fee"] + (r.get("emd") or 0)
+
+
 def fix_published(rows):
     """The login list gives no published date and its detail page calls it "Publish Date", so it was
     filled with the last date. Use the portal's Publish Date, else Document Download / Sale Start
@@ -1665,6 +1695,7 @@ def enrich_counts(rows, old_by_id):
             else resolve_mp_district_city(row)
         )
     fix_published(rows)
+    fill_processing_fee(rows)
     link_retenders(rows)
     counts = {}
     for source in PORTALS:
