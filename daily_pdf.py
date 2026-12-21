@@ -87,7 +87,7 @@ def load_rows():
                   src:t.source,id:t.tender_id,area:t.source==='COAL'?coalLabel(t):areaOf(t),org:orgName(t),
                   work:String(t.work_en||''),hi:String(t.work_hi||''),nit:String(t.nit_ref||''),
                   pac:num(t.pac),fee:num(t.tender_fee),totalfee:(num(t.tender_fee)??null)===null&&num(t.processing_fee)===null?null:(num(t.tender_fee)||0)+(num(t.processing_fee)||0),
-                  emd:num(t.emd),payable:num(payable(t)),end:t.bid_end||'',endMs:(d(t.bid_end)||new Date(0)).getTime(),today:closesToday(t)}))})()"""
+                  emd:num(t.emd),payable:num(payable(t)),pest:!!t.processing_fee_est,end:t.bid_end||'',endMs:(d(t.bid_end)||new Date(0)).getTime(),today:closesToday(t)}))})()"""
             )
             generated = page.evaluate("payload.generated_at||''")
             browser.close()
@@ -120,6 +120,8 @@ def cell(r, key, i):
     if key == "sn":
         return str(i)
     if key in ("pac", "fee", "totalfee", "emd", "payable"):
+        if key in ("totalfee", "payable") and r.get("pest") and r.get(key) is not None:
+            return "≈ " + money(r.get(key))   # portal charge estimated (not shown on the login page)
         return money(r.get(key))
     return r.get(key) or "—"
 
