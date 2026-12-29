@@ -1970,6 +1970,11 @@ def track_portal_health(scan_status, prev_status, rows, counts):
             st["down_since"] = prev.get("down_since") or (now if prev.get("portal_ok") else (last or now))
         st["down_alerted"] = bool(prev.get("down_alerted")) and not ok
         name, host = PORTAL_LABEL.get(source, (source, ""))
+        if manual_at:
+            # The list comes from the owner's login capture. An old capture only means it has not been
+            # refreshed yet – not that the portal is down – so nothing is posted to the channel.
+            st["down_alerted"] = False
+            continue
         if not ok and st["down_runs"] >= 3 and not prev.get("down_alerted"):
             st["down_alerted"] = True
             send_telegram(
