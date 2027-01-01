@@ -1358,7 +1358,18 @@ def rows_from_manual(source, old_by_id, status):
                         "location", "organisation", "org_unit", "work_en", "nit_ref")) + " " + g("Bid Opening Place"))
                     row["district_city"] = resolve_mp_district_city(row)
                 row["status"] = status_for(row)
-                rows.append(merge_keep_good(old if row.get("dates_doubtful") else old_by_id.get(row["tender_id"]), row))
+                merged = merge_keep_good(old if row.get("dates_doubtful") else old_by_id.get(row["tender_id"]), row)
+                if not row.get("dates_doubtful") and parse_dt(row.get("bid_end")):
+                    # the portal's own detail page is the truth, even when the date is earlier than
+                    # what we had (undoes a wrong "extension" taken from a mixed page)
+                    merged["bid_end"], merged["bid_end_iso"] = row["bid_end"], row.get("bid_end_iso")
+                    was = parse_dt(merged.get("date_extended_from"))
+                    if was and parse_dt(row["bid_end"]) <= was:
+                        merged["is_extended"], merged["date_extended_from"], merged["date_extended_at"] = False, None, None
+                    if row.get("bid_opening"):
+                        merged["bid_opening"] = row["bid_opening"]
+                    merged["status"] = status_for(merged)
+                rows.append(merged)
             continue
         if item.get("listonly"):
             old = old_by_id.get(item["tender_id"])
@@ -1715,8 +1726,9 @@ def enrich_counts(rows, old_by_id):
             else resolve_mp_district_city(row)
         )
     fix_published(rows)
-    for r in rows:   # dates from a mixed page are not an extension
-        if r.get("dates_doubtful"):
+    for r in rows:   # dates from a mixed page, or a date back at its old value, are not an extension
+        was = parse_dt(r.get("date_extended_from"))
+        if r.get("dates_doubtful") or (was and parse_dt(r.get("bid_end")) and parse_dt(r.get("bid_end")) <= was):
             r["is_extended"], r["date_extended_from"], r["date_extended_at"] = False, None, None
     fill_processing_fee(rows)
     link_retenders(rows)
