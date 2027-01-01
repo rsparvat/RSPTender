@@ -1269,11 +1269,18 @@ def apply_manual_detail(row, detail, captured_at=""):
     if row.get("total_fee") is not None or row.get("emd") is not None:
         row["total_payable"] = (row.get("total_fee") or 0) + (row.get("emd") or 0)
     bid_end = pv("Bid Submission End Date")
-    if parse_dt(bid_end):
-        row["bid_end"], row["bid_end_iso"] = bid_end, iso_dt(bid_end)
     opening = pv("Bid Opening Date")
-    if parse_dt(opening):
-        row["bid_opening"] = opening
+    # Bid opening before submission end is impossible: the page was mixed with another tender's
+    # dates (several detail pages loaded at once in one login). Keep the earlier dates then.
+    mixed = parse_dt(bid_end) and parse_dt(opening) and parse_dt(opening) < parse_dt(bid_end)
+    if mixed:
+        row["dates_doubtful"] = True
+    else:
+        row.pop("dates_doubtful", None)
+        if parse_dt(bid_end):
+            row["bid_end"], row["bid_end_iso"] = bid_end, iso_dt(bid_end)
+        if parse_dt(opening):
+            row["bid_opening"] = opening
     published = pv("Publish Date", "Published Date", "e-Published Date") or pv("Document Download / Sale Start Date")
     if parse_dt(published):
         row["published_date"], row["published_iso"] = published, iso_dt(published)
@@ -1333,12 +1340,25 @@ def rows_from_manual(source, old_by_id, status):
             row = row_from_listing(source, g("Organisation Chain"), "", hint)
             if row:
                 apply_manual_detail(row, {"fields": f, "corr": item.get("corr") or []}, cap.get("captured_at", ""))
+                old = old_by_id.get(row["tender_id"])
+                if row.get("dates_doubtful") and old:   # mixed page: keep the dates we had
+                    if old.get("date_extended_from"):
+                        # the last "extension" came from a mixed page too (01/01/2027): undo it
+                        row["bid_end"] = old["date_extended_from"]
+                        row["bid_end_iso"] = iso_dt(old["date_extended_from"])
+                        for k in ("date_extended_from", "date_extended_at", "is_extended"):
+                            row[k] = None
+                        old = {**old, "bid_end": row["bid_end"], "bid_end_iso": row["bid_end_iso"],
+                               "date_extended_from": None, "date_extended_at": None, "is_extended": False}
+                    else:
+                        row["bid_end"], row["bid_end_iso"] = old.get("bid_end"), old.get("bid_end_iso")
+                    row["bid_opening"] = None
                 if source == "MP":
                     row["district"] = district_from_hints(" ".join(str(row.get(k) or "") for k in (
                         "location", "organisation", "org_unit", "work_en", "nit_ref")) + " " + g("Bid Opening Place"))
                     row["district_city"] = resolve_mp_district_city(row)
                 row["status"] = status_for(row)
-                rows.append(merge_keep_good(old_by_id.get(row["tender_id"]), row))
+                rows.append(merge_keep_good(old if row.get("dates_doubtful") else old_by_id.get(row["tender_id"]), row))
             continue
         if item.get("listonly"):
             old = old_by_id.get(item["tender_id"])
@@ -1695,6 +1715,9 @@ def enrich_counts(rows, old_by_id):
             else resolve_mp_district_city(row)
         )
     fix_published(rows)
+    for r in rows:   # dates from a mixed page are not an extension
+        if r.get("dates_doubtful"):
+            r["is_extended"], r["date_extended_from"], r["date_extended_at"] = False, None, None
     fill_processing_fee(rows)
     link_retenders(rows)
     counts = {}
@@ -1858,8 +1881,9 @@ def alert_updates(rows, old_by_id):
                                        ("bid_end", "pac", "tender_fee", "processing_fee", "emd", "corrigendum_count")):
             changed = True
         o_end, n_end = parse_dt(old.get("bid_end")), parse_dt(r.get("bid_end"))
-        if o_end and n_end and n_end > o_end and r.get("is_active"):
-            extended.append((r, old.get("bid_end")))
+        corr_up = int(r.get("corrigendum_count") or 0) > int(old.get("corrigendum_count") or 0)
+        if o_end and n_end and n_end > o_end and r.get("is_active") and corr_up:
+            extended.append((r, old.get("bid_end")))   # only with a new corrigendum on the portal
     # Never post the same alert twice (a run whose data commit failed is repeated by the next run).
     state_path = os.path.join(os.path.dirname(DATA_PATH) or ".", "alert_state.json")
     now_iso = datetime.now(timezone.utc).isoformat()
